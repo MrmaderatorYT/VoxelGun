@@ -616,6 +616,16 @@ public final class MapBuilder {
         fill(sx - thickness + 1, GROUND, 0, sx, GROUND + height, sz, material);
     }
 
+    public void parkedCar(int x, int z, int color) {
+        fill(x, GROUND + 1, z, x + 10, GROUND + 2, z + 4, color);
+        fill(x + 3, GROUND + 3, z, x + 7, GROUND + 4, z + 4, color);
+        fill(x + 3, GROUND + 3, z, x + 7, GROUND + 3, z, Materials.VISOR);
+        fill(x + 3, GROUND + 3, z + 4, x + 7, GROUND + 3, z + 4, Materials.VISOR);
+        for (int px : new int[]{x + 1, x + 8}) for (int pz : new int[]{z, z + 4}) {
+            fill(px, GROUND, pz, px + 1, GROUND + 1, pz, Materials.RUBBER);
+        }
+    }
+
     public void ground(int material, int accent, float chance) {
         speckle(0, 0, 0, world.sizeX() - 1, GROUND - 1, world.sizeZ() - 1, material, accent, chance);
     }

@@ -19,5 +19,6 @@ public final class MapDressing {
             default -> { }
         }
         ClassicArenaDressing.build(b, map.id());
+        AmbientDressing.build(b, map.id());
     }
 }

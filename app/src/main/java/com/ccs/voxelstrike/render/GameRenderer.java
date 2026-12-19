@@ -62,6 +62,7 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
     private final ProceduralSurfaceNoise surfaceNoise = new ProceduralSurfaceNoise();
     private ChunkRenderer chunks;
     private DecorationRenderer decorations;
+    private AmbientParticles ambientParticles;
     private final EntityRenderer entities = new EntityRenderer();
     private FullscreenQuad quad;
     private InstancedQuads particlesAlpha;
@@ -118,6 +119,7 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
     private long nextFrameNanos;
     private float accumulator;
     private float simulationTime;
+    private float sceneryTime, previousSceneryTime;
     private float fpsTimer;
     private int fpsFrames;
     private int fps;
@@ -207,6 +209,7 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         chunks = new ChunkRenderer(match.world(), match.player().position.x, match.player().position.z);
         entities.create();
         decorations = new DecorationRenderer(match.map().scenery());
+        ambientParticles = new AmbientParticles(match.map().id());
         quad = new FullscreenQuad();
         particlesAlpha = new InstancedQuads(Effects.MAX_PARTICLES);
         particlesAdditive = new InstancedQuads(Effects.MAX_PARTICLES);
@@ -513,6 +516,8 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         float frameSeconds = Math.min(0.1f, elapsedSeconds);
         previousFrameNanos = now;
         simulationTime += frameSeconds;
+        previousSceneryTime = sceneryTime;
+        if (!input.paused) sceneryTime += frameSeconds;
 
         fpsFrames++;
         // Cadence uses real elapsed time; the physics clamp must not invent a 10-FPS floor.
@@ -665,6 +670,7 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT | GLES30.GL_DEPTH_BUFFER_BIT);
 
         gbufferShader.use();
+        gbufferShader.set("uWindTime", sceneryTime, previousSceneryTime);
         gbufferShader.setMatrix("uViewProjection", viewProjection);
         gbufferShader.setMatrix("uViewProjectionStable", viewProjectionStable);
         gbufferShader.setMatrix("uPreviousViewProjection", previousViewProjection);
@@ -672,7 +678,7 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
                 match.cameraPosition.z, settings.viewDistance);
         chunks.drawOpaque(gbufferShader);
         decorations.draw(gbufferShader, frustum, match.cameraPosition.x, match.cameraPosition.y,
-                match.cameraPosition.z, settings.viewDistance);
+                match.cameraPosition.z, settings.viewDistance, sceneryTime, previousSceneryTime);
         entities.drawCombatants(gbufferShader, match.combatants(), match.player(), frustum);
         entities.drawProjectiles(gbufferShader, match.projectiles());
         entities.drawObjectives(gbufferShader, match);
@@ -780,6 +786,7 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         boolean tracing = settings.tracingActive();
         Shader shader = tracing ? compositeShader : rasterCompositeShader;
         shader.use();
+        shader.set("uCloudTime", match.environment().indoor ? -1f : sceneryTime);
         applySceneUniforms(shader);
         shader.bindTexture("uSurface", 4, GLES30.GL_TEXTURE_2D, gbuffer.colorTexture(0));
         shader.bindTexture("uDepth", 5, GLES30.GL_TEXTURE_2D, gbuffer.depthTexture());
@@ -910,7 +917,9 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
             data[base + 7] = fade;
             count++;
         }
-        return count;
+        return ambientParticles.append(data, count, Math.min(budget, target.capacity()), additive, fraction,
+                match.world(), frustum, match.cameraPosition.x, match.cameraPosition.y,
+                match.cameraPosition.z, sceneryTime);
     }
 
     private int fillTracers(Effects effects) {

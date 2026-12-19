@@ -225,7 +225,7 @@ public class KillFeedRendererInstrumentedTest {
                     int at = y * 1680 + x;
                     if (original[at] == updated[at]) continue;
                     changed++;
-                    assertTrue("feed reached the center of the actual HUD", x >= 1680 * .52f - 1);
+                    assertTrue("feed reached the center of the actual HUD", x <= 1680 * .40f + 1);
                     assertTrue("feed covered the weapon/ammo readout", !ammoBounds.contains(x, y));
                 }
             }

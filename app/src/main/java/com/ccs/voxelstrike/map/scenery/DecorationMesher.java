@@ -28,21 +28,28 @@ public final class DecorationMesher {
         for (List<DecorBox> boxes : cells.values()) result[cursor++] = mesh(boxes);
         return result;
     }
-    private static DecorationBatch mesh(List<DecorBox> boxes) {
+    public static DecorationBatch mesh(List<DecorBox> boxes) {
         int vertices = boxes.size() * 24, indices = boxes.size() * 36;
         FloatBuffer v = ByteBuffer.allocateDirect(vertices * 8 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
         IntBuffer ix = ByteBuffer.allocateDirect(indices * 4).order(ByteOrder.nativeOrder()).asIntBuffer();
         float[] bounds = {Float.MAX_VALUE,Float.MAX_VALUE,Float.MAX_VALUE,-Float.MAX_VALUE,-Float.MAX_VALUE,-Float.MAX_VALUE};
         int base = 0;
         for (DecorBox b : boxes) {
-            bounds[0] = Math.min(bounds[0], b.x); bounds[1] = Math.min(bounds[1], b.y); bounds[2] = Math.min(bounds[2], b.z);
-            bounds[3] = Math.max(bounds[3], b.x + b.width); bounds[4] = Math.max(bounds[4], b.y + b.height); bounds[5] = Math.max(bounds[5], b.z + b.depth);
+            float wind = Math.max(b.bottomWind, b.topWind);
+            bounds[0] = Math.min(bounds[0], b.x - wind);
+            bounds[1] = Math.min(bounds[1], b.y);
+            bounds[2] = Math.min(bounds[2], b.z - wind);
+            bounds[3] = Math.max(bounds[3], b.x + b.width + wind);
+            bounds[4] = Math.max(bounds[4], b.y + b.height);
+            bounds[5] = Math.max(bounds[5], b.z + b.depth + wind);
             for (int face = 0; face < 6; face++) {
                 for (int corner : FACES[face]) {
                     v.put(b.x + ((corner & 1) != 0 ? b.width : 0));
                     v.put(b.y + ((corner & 2) != 0 ? b.height : 0));
                     v.put(b.z + ((corner & 4) != 0 ? b.depth : 0));
-                    v.put(NORMALS[face]); v.put((float) b.material); v.put(.95f);
+                    // Negative values in the AO slot are reserved for flexible scenery.
+                    float weight = (corner & 2) != 0 ? b.topWind : b.bottomWind;
+                    v.put(NORMALS[face]); v.put((float) b.material); v.put(weight > 0 ? -weight : .95f);
                 }
                 ix.put(base).put(base + 1).put(base + 2).put(base).put(base + 2).put(base + 3);
                 base += 4;

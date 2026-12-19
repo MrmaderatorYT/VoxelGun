@@ -75,6 +75,9 @@ public class KillFeedMetadataTest {
             assertEquals(KillContext.HEADSHOT | KillContext.SCOPED | KillContext.AIRBORNE
                     | KillContext.BLINDED | KillContext.VICTIM_BLINDED, snapshot.feedFlags[0]);
             assertTrue(snapshot.feedHeadshot[0]);
+            assertTrue(snapshot.eliminationHeadshot);
+            assertEquals(150, snapshot.eliminationPoints);
+            assertTrue(snapshot.eliminationLife > 0f);
             assertTrue(snapshot.feedInvolvesPlayer[0]);
         } finally { match.release(); }
     }
@@ -165,6 +168,7 @@ public class KillFeedMetadataTest {
             assertEquals(KillContext.NO_SCOPE | KillContext.AIRBORNE | KillContext.BLINDED,
                     snapshot.feedFlags[0]);
             assertFalse(snapshot.feedInvolvesPlayer[0]);
+            assertEquals(0f, snapshot.eliminationLife, 0f);
         } finally { match.release(); }
     }
 

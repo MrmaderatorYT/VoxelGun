@@ -35,6 +35,7 @@ final class CityBattlefield {
         // These wide, level cores also connect the five capture circles and both deployments.
         keepRoutesOpen(b);
         boundary(b);
+        BattlefieldDistricts.build(b, BattlefieldDistricts.Region.CITY, null);
     }
 
     private static void avenues(MapBuilder b) {
