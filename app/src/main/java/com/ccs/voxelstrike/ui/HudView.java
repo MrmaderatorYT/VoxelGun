@@ -8,6 +8,7 @@ import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
+import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.text.TextUtils;
 import android.text.TextPaint;
@@ -27,7 +28,7 @@ import com.ccs.voxelstrike.weapon.WeaponSlot;
 import com.ccs.voxelstrike.weapon.WeaponType;
 
 import java.util.HashMap;
-import java.util.Locale;
+import java.util.Arrays;
 import java.util.Map;
 
 /**
@@ -62,6 +63,13 @@ public final class HudView extends View {
     public static final int ITEM_VITALS = BUTTON_COUNT + 3;
     public static final int ITEM_COUNT = BUTTON_COUNT + 4;
 
+    private static final int PANEL = 0xBD202129;
+    private static final int LIME = 0xFFADF064;
+    private static final int GOLD = 0xFFFFD75E;
+    private final HudDigits digits = new HudDigits();
+    private final int[] leaders = new int[4];
+    private int lastClockSecond = -1;
+    private String clockText = "";
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -190,6 +198,7 @@ public final class HudView extends View {
         stroke.setStyle(Paint.Style.STROKE);
         text.setTextAlign(Paint.Align.CENTER);
         text.setColor(Color.WHITE);
+        text.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
         for (int i = 0; i < MAX_POINTERS; i++) {
             pointerButton[i] = -1;
             pointerRole[i] = ROLE_NONE;
@@ -439,6 +448,7 @@ public final class HudView extends View {
         }
         float unit = density;
         float margin = 26f * unit;
+        float actionBottom = height - 30f * unit;
         float actionX = southpaw ? margin + 34f * unit : width - margin - 34f * unit;
         float mirror = southpaw ? -1f : 1f;
 
@@ -458,23 +468,23 @@ public final class HudView extends View {
 
         baseRadius[BUTTON_FIRE] = 38f * unit;
         baseX[BUTTON_FIRE] = actionX;
-        baseY[BUTTON_FIRE] = height - margin - 34f * unit;
+        baseY[BUTTON_FIRE] = actionBottom - margin - 34f * unit;
 
         baseRadius[BUTTON_AIM] = 26f * unit;
         baseX[BUTTON_AIM] = actionX - mirror * 74f * unit;
-        baseY[BUTTON_AIM] = height - margin - 62f * unit;
+        baseY[BUTTON_AIM] = actionBottom - margin - 62f * unit;
 
         baseRadius[BUTTON_JUMP] = 24f * unit;
         baseX[BUTTON_JUMP] = actionX - mirror * 72f * unit;
-        baseY[BUTTON_JUMP] = height - margin - 8f * unit;
+        baseY[BUTTON_JUMP] = actionBottom - margin - 8f * unit;
 
         baseRadius[BUTTON_CROUCH] = 22f * unit;
         baseX[BUTTON_CROUCH] = actionX - mirror * 128f * unit;
-        baseY[BUTTON_CROUCH] = height - margin - 4f * unit;
+        baseY[BUTTON_CROUCH] = actionBottom - margin - 4f * unit;
 
         baseRadius[BUTTON_RELOAD] = 24f * unit;
         baseX[BUTTON_RELOAD] = actionX;
-        baseY[BUTTON_RELOAD] = height - margin - 104f * unit;
+        baseY[BUTTON_RELOAD] = actionBottom - margin - 104f * unit;
 
         // Three persistent loadout slots form one dock. Historical indices are retained, so old
         // layouts still map to the same actions even though the numbered circles are gone.
@@ -484,7 +494,7 @@ public final class HudView extends View {
 
         baseRadius[BUTTON_GRENADE] = 21f * unit;
         baseX[BUTTON_GRENADE] = actionX - mirror * 8f * unit;
-        baseY[BUTTON_GRENADE] = height - margin - 160f * unit;
+        baseY[BUTTON_GRENADE] = actionBottom - margin - 160f * unit;
 
         baseRadius[BUTTON_SLOT_PRIMARY] = 21f * unit;
         baseX[BUTTON_SLOT_PRIMARY] = width * 0.5f - 52f * unit;
@@ -503,10 +513,8 @@ public final class HudView extends View {
         baseY[BUTTON_SCOREBOARD] = 24f * unit;
 
         baseRadius[BUTTON_BUY] = 22f * unit;
-        // Tucked under the minimap rather than inside it: the minimap fills 18..96 units from the
-        // top-left corner, and a button drawn there is simply invisible behind it.
-        baseX[BUTTON_BUY] = 40f * unit;
-        baseY[BUTTON_BUY] = 126f * unit;
+        baseX[BUTTON_BUY] = 199f * unit;
+        baseY[BUTTON_BUY] = 31f * unit;
 
         applyLayout(width, height);
     }
@@ -553,9 +561,9 @@ public final class HudView extends View {
         float vitalsOffsetX = layout == null ? 0f : layout.offsetX[HudLayout.VITALS] * width;
         float vitalsOffsetY = layout == null ? 0f : layout.offsetY[HudLayout.VITALS] * height;
         vitalsX = Math.max(4f * vitalsUnit, Math.min(width - 154f * vitalsUnit,
-                18f * density + vitalsOffsetX));
-        vitalsY = Math.max(28f * vitalsUnit, Math.min(height - 22f * vitalsUnit,
-                height - 150f * density + vitalsOffsetY));
+                10f * density + vitalsOffsetX));
+        vitalsY = Math.max(2f * vitalsUnit, Math.min(height - 29f * vitalsUnit,
+                height - 35f * density + vitalsOffsetY));
 
         float weaponItem = layout == null ? 1f : layout.itemScale(HudLayout.WEAPON_INFO);
         weaponInfoScale = global * weaponItem;
@@ -565,9 +573,9 @@ public final class HudView extends View {
         float weaponOffsetY = layout == null ? 0f
                 : layout.offsetY[HudLayout.WEAPON_INFO] * height;
         weaponInfoX = Math.max(125f * weaponUnit, Math.min(width - 4f * weaponUnit,
-                width - 18f * density + weaponOffsetX));
-        weaponInfoY = Math.max(58f * weaponUnit, Math.min(height - 24f * weaponUnit,
-                height - 210f * density + weaponOffsetY));
+                width - 10f * density + weaponOffsetX));
+        weaponInfoY = Math.max(58f * weaponUnit, Math.min(height - 7f * weaponUnit,
+                height - 10f * density + weaponOffsetY));
     }
 
     /** Display name of an editable control. */
@@ -581,14 +589,14 @@ public final class HudView extends View {
 
     private void weaponInfoBounds(RectF out) {
         float unit = density * weaponInfoScale;
-        out.set(weaponInfoX - 125f * unit, weaponInfoY - 58f * unit,
-                weaponInfoX + 4f * unit, weaponInfoY + 23f * unit);
+        out.set(weaponInfoX - 125f * unit, weaponInfoY - 48f * unit,
+                weaponInfoX + 4f * unit, weaponInfoY + 2f * unit);
     }
 
     private void vitalsBounds(RectF out) {
         float unit = density * vitalsScale;
-        out.set(vitalsX - 4f * unit, vitalsY - 28f * unit,
-                vitalsX + 154f * unit, vitalsY + 22f * unit);
+        out.set(vitalsX - 4f * unit, vitalsY - 2f * unit,
+                vitalsX + 154f * unit, vitalsY + 29f * unit);
     }
 
     private int readoutAt(float x, float y) {
@@ -1047,6 +1055,7 @@ public final class HudView extends View {
         drawVitals(canvas, state, unit);
         drawAmmo(canvas, state, unit);
         drawScoreHeader(canvas, state, unit);
+        drawLeaders(canvas, state, unit);
         if (!state.hardcoreHud) drawMinimap(canvas, state, unit);
         drawRangeScore(canvas, state, unit);
         drawMovement(canvas, state, unit);
@@ -1063,7 +1072,7 @@ public final class HudView extends View {
             text.setTextSize(11f * unit);
             text.setColor(0xCCFFFFFF);
             canvas.drawText(state.fps + " FPS · p95 " + state.frameP95 + "ms",
-                    8f * unit, getHeight() - 8f * unit, text);
+                    115f * unit, 78f * unit, text);
         }
     }
 
@@ -1155,16 +1164,14 @@ public final class HudView extends View {
             canvas.drawLine(cx - halfSize, cy, cx + halfSize, cy, stroke);
             canvas.drawLine(cx, cy - halfSize, cx, cy + halfSize, stroke);
         } else if (state.alive && !scoped && state.crosshairPreset == 0) {
-            float gap = (6f + state.crosshairSpread * 9f) * unit;
-            float length = 6f * unit;
+            float gap = (3.5f + state.crosshairSpread * 8f) * unit;
+            float length = 4.5f * unit;
             stroke.setStrokeWidth(1.8f * unit);
             stroke.setColor(0xE6FFFFFF);
             canvas.drawLine(cx - gap - length, cy, cx - gap, cy, stroke);
             canvas.drawLine(cx + gap, cy, cx + gap + length, cy, stroke);
             canvas.drawLine(cx, cy - gap - length, cx, cy - gap, stroke);
             canvas.drawLine(cx, cy + gap, cx, cy + gap + length, stroke);
-            fill.setColor(0x66FFFFFF);
-            canvas.drawCircle(cx, cy, 1.2f * unit, fill);
         }
         if (state.alive && !state.melee && !scoped && state.crosshairPreset != 0) {
             fill.setColor(0xFFFFFFFF);
@@ -1364,10 +1371,10 @@ public final class HudView extends View {
             }
             boolean active = isButtonActive(i, state);
             float radius = buttonRadius[i];
-            fill.setColor(withOpacity(active ? 0x77FFB68A : 0x33121212, opacity));
+            fill.setColor(withOpacity(active ? 0x88E0AE43 : 0x54202129, opacity));
             canvas.drawCircle(buttonX[i], buttonY[i], radius, fill);
             stroke.setStrokeWidth(1.6f * unit);
-            stroke.setColor(withOpacity(active ? 0xFFFFB68A : 0x66FFFFFF, opacity));
+            stroke.setColor(withOpacity(active ? GOLD : 0x69FFFFFF, opacity));
             canvas.drawCircle(buttonX[i], buttonY[i], radius, stroke);
 
             int ink = withOpacity(active ? 0xFF1B1008 : 0xE6FFFFFF, opacity);
@@ -1428,11 +1435,11 @@ public final class HudView extends View {
                                  float unit) {
         loadoutSlotBounds(button, rect);
         boolean active = isButtonActive(button, state);
-        float corner = rect.height() * 0.5f;
-        fill.setColor(withOpacity(active ? 0xCC2A1A12 : 0xB3141A21, opacity));
+        float corner = 2f * unit;
+        fill.setColor(withOpacity(active ? 0xBA302B1F : 0x70202129, opacity));
         canvas.drawRoundRect(rect, corner, corner, fill);
         stroke.setStrokeWidth((active ? 2.2f : 1.2f) * unit);
-        stroke.setColor(withOpacity(active ? 0xFFFFB06C : 0x667C91A3, opacity));
+        stroke.setColor(withOpacity(active ? GOLD : 0x667C91A3, opacity));
         canvas.drawRoundRect(rect, corner, corner, stroke);
 
         int slot = slotForButton(button);
@@ -1445,7 +1452,7 @@ public final class HudView extends View {
             previewPaint.setAlpha(255);
         }
         if (active) {
-            fill.setColor(withOpacity(0xFFFFB06C, opacity));
+            fill.setColor(withOpacity(GOLD, opacity));
             float marker = 2.4f * unit;
             canvas.drawRoundRect(rect.left + rect.width() * 0.28f, rect.bottom - marker,
                     rect.right - rect.width() * 0.28f, rect.bottom, marker, marker, fill);
@@ -1669,30 +1676,28 @@ public final class HudView extends View {
         float drawUnit = unit * vitalsScale;
         float x = vitalsX;
         float y = vitalsY;
-        float width = 150f * drawUnit;
-        float height = 9f * drawUnit;
-
-        fill.setColor(0x77000000);
-        rect.set(x, y, x + width, y + height);
-        canvas.drawRoundRect(rect, height * 0.5f, height * 0.5f, fill);
+        float width = 145f * drawUnit;
         float health = Math.max(0f, Math.min(1f, state.health / 100f));
-        fill.setColor(health > 0.55f ? 0xFF7BE08A : health > 0.25f ? 0xFFFFC66B : 0xFFFF6B5A);
-        rect.set(x, y, x + width * health, y + height);
-        canvas.drawRoundRect(rect, height * 0.5f, height * 0.5f, fill);
-
-        float armorY = y + height + 5f * drawUnit;
-        fill.setColor(0x77000000);
-        rect.set(x, armorY, x + width, armorY + height * 0.65f);
-        canvas.drawRoundRect(rect, height * 0.4f, height * 0.4f, fill);
-        float armor = Math.max(0f, Math.min(1f, state.armor / 100f));
-        fill.setColor(0xFF6BB6FF);
-        rect.set(x, armorY, x + width * armor, armorY + height * 0.65f);
-        canvas.drawRoundRect(rect, height * 0.4f, height * 0.4f, fill);
-
-        text.setTextAlign(Paint.Align.LEFT);
-        text.setTextSize(15f * drawUnit);
-        text.setColor(Color.WHITE);
-        canvas.drawText(String.valueOf(Math.round(state.health)), x, y - 6f * drawUnit, text);
+        fill.setColor(PANEL);
+        canvas.drawRect(x, y, x + width, y + 27f * drawUnit, fill);
+        fill.setColor(health > .5f ? LIME : health > .25f ? GOLD : 0xFFFF796B);
+        canvas.drawRect(x + 2f * drawUnit, y + 2f * drawUnit,
+                x + 2f * drawUnit + (width - 4f * drawUnit) * health, y + 21f * drawUnit, fill);
+        fill.setColor(0xFF81CEEF);
+        canvas.drawRect(x + 2f * drawUnit, y + 23f * drawUnit,
+                x + 2f * drawUnit + (width - 4f * drawUnit) * Math.min(1f, Math.max(0f, state.armor / 100f)),
+                y + 25f * drawUnit, fill);
+        // A dark nameplate keeps the digits legible at any fill level.
+        fill.setColor(0xEA24272A);
+        canvas.drawRect(x + 2f * drawUnit, y + 2f * drawUnit,
+                x + 54f * drawUnit, y + 21f * drawUnit, fill);
+        fill.setColor(Color.WHITE);
+        digits.draw(canvas, Integer.toString(Math.max(0, Math.round(state.health))),
+                x + 7f * drawUnit, y + 5f * drawUnit, 12f * drawUnit, fill);
+        text.setTextAlign(Paint.Align.RIGHT);
+        text.setTextSize(9f * drawUnit);
+        text.setColor(LIME);
+        canvas.drawText("HP", x + 50f * drawUnit, y + 17f * drawUnit, text);
 
         if (!state.alive) {
             text.setTextAlign(Paint.Align.CENTER);
@@ -1709,78 +1714,143 @@ public final class HudView extends View {
         float drawUnit = unit * weaponInfoScale;
         float x = weaponInfoX;
         float y = weaponInfoY;
-        text.setTextAlign(Paint.Align.RIGHT);
+        float left = x - 110f * drawUnit;
+        fill.setColor(PANEL);
+        canvas.drawRect(left, y - 26f * drawUnit, x, y, fill);
+        text.setTextAlign(Paint.Align.LEFT);
+        text.setTextSize(20f * drawUnit);
         text.setColor(Color.WHITE);
-        text.setTextSize(26f * drawUnit);
-        String ammo = state.melee ? "—" : state.noReload ? "∞" : String.valueOf(state.ammo);
-        canvas.drawText(ammo, x, y, text);
+        if (state.melee || state.noReload) {
+            canvas.drawText(state.melee ? "—" : "∞", left + 6f * drawUnit, y - 5f * drawUnit, text);
+        } else {
+            fill.setColor(state.ammo == 0 ? GOLD : Color.WHITE);
+            digits.draw(canvas, Integer.toString(Math.max(0, state.ammo)), left + 6f * drawUnit,
+                    y - 21f * drawUnit, 15f * drawUnit, fill);
+        }
+        fill.setColor(0x908E94A1);
+        canvas.drawRect(left + 47f * drawUnit, y - 19f * drawUnit,
+                left + 49f * drawUnit, y - 6f * drawUnit, fill);
         text.setTextSize(13f * drawUnit);
-        text.setColor(0xB3FFFFFF);
-        canvas.drawText(state.melee ? "MELEE" : state.infiniteAmmo || state.noReload ? "/ ∞" : "/ " + state.reserve, x,
-                y + 16f * drawUnit, text);
-        text.setTextSize(12f * drawUnit);
-        text.setColor(0xFFFFB68A);
-        if (!state.hardcoreHud) canvas.drawText(state.weaponName, x, y - 26f * drawUnit, text);
-
-        if (state.freeArsenal && !state.hardcoreHud) {
-            // Nothing to spend and no window to miss: just say the whole rack is open.
-            text.setTextSize(11f * drawUnit);
-            text.setColor(0xB39BE07B);
-            canvas.drawText("ALL WEAPONS", x, y - 40f * drawUnit, text);
-        } else if (!state.freeArsenal && state.mode.buyMenu()) {
-            // Round money sits above the weapon name; it is what the buy menu spends.
-            text.setTextSize(15f * drawUnit);
-            text.setColor(state.buyOpen ? 0xFF9BE07B : 0x8CFFFFFF);
-            canvas.drawText("$" + state.money, x, y - 46f * drawUnit, text);
-            if (state.buyOpen && state.alive && !state.hardcoreHud) {
-                text.setTextSize(11f * drawUnit);
-                text.setColor(0xB39BE07B);
-                canvas.drawText("BUY " + (int) Math.ceil(state.buyTimeLeft) + "s", x,
-                        y - 33f * drawUnit, text);
+        canvas.drawText(state.melee ? "MELEE" : state.noReload || state.infiniteAmmo ? "∞"
+                : Integer.toString(state.reserve), left + 53f * drawUnit, y - 7f * drawUnit, text);
+        if (!state.melee) {
+            fill.setColor(GOLD);
+            for (int i = 0; i < 3; i++) {
+                float bar = x - (17 - 5 * i) * drawUnit;
+                canvas.drawRect(bar, y - 17f * drawUnit, bar + 3f * drawUnit, y - 7f * drawUnit, fill);
             }
+        }
+        if (!state.hardcoreHud) {
+            text.setTextAlign(Paint.Align.RIGHT);
+            text.setTextSize(11f * drawUnit);
+            text.setShadowLayer(2f * drawUnit, 0f, drawUnit, Color.BLACK);
+            canvas.drawText(state.weaponName, x, y - 29f * drawUnit, text);
+            text.clearShadowLayer();
+        }
+        if (!state.freeArsenal && state.mode.buyMenu()) {
+            text.setTextAlign(Paint.Align.RIGHT);
+            text.setTextSize(11f * drawUnit);
+            text.setColor(state.buyOpen ? LIME : Color.WHITE);
+            String window = state.buyOpen && state.alive && !state.hardcoreHud
+                    ? "  ·  BUY " + (int) Math.ceil(state.buyTimeLeft) + "s" : "";
+            canvas.drawText("$" + state.money + window, x, y - 42f * drawUnit, text);
         }
     }
 
     private void drawScoreHeader(Canvas canvas, HudSnapshot state, float unit) {
-        float cx = getWidth() * 0.5f;
-        text.setTextAlign(Paint.Align.CENTER);
-
-        if (state.mode.teamBased()) {
-            text.setTextSize(20f * unit);
-            text.setColor(0xFF4FA3FF);
-            canvas.drawText(String.valueOf(state.blueScore), cx - 44f * unit, 26f * unit, text);
-            text.setColor(0xFFFF6B5A);
-            canvas.drawText(String.valueOf(state.redScore), cx + 44f * unit, 26f * unit, text);
-            text.setColor(0x99FFFFFF);
-            text.setTextSize(12f * unit);
-            canvas.drawText("/" + state.scoreLimit, cx, 26f * unit, text);
-        } else if (state.mode == GameMode.ZOMBIE) {
-            text.setTextSize(17f * unit);
-            text.setColor(0xFF9BE07B);
-            canvas.drawText("WAVE " + state.wave + " · " + state.enemiesAlive + " LEFT", cx,
-                    26f * unit, text);
-        } else if (state.mode == GameMode.GUN_GAME) {
-            text.setTextSize(17f * unit);
-            text.setColor(0xFFFFB68A);
-            canvas.drawText("LEVEL " + (state.ladderStep + 1) + " / " + state.ladderTotal, cx,
-                    26f * unit, text);
-        } else {
-            text.setTextSize(17f * unit);
-            text.setColor(0xFFFFB68A);
-            canvas.drawText(state.kills + " / " + state.scoreLimit, cx, 26f * unit, text);
-        }
-
+        float x = 9f * unit;
+        float y = 9f * unit;
         if (state.timed) {
-            int seconds = (int) state.timeLeft;
-            text.setTextSize(13f * unit);
-            text.setColor(seconds < 30 ? 0xFFFF6B5A : 0xCCFFFFFF);
-            canvas.drawText(String.format(Locale.US, "%d:%02d", seconds / 60, seconds % 60), cx,
-                    42f * unit, text);
+            int seconds = Math.max(0, (int) Math.ceil(state.timeLeft));
+            if (seconds != lastClockSecond) {
+                lastClockSecond = seconds;
+                int m = seconds / 60, sec = seconds % 60;
+                clockText = (m < 10 ? "0" : "") + m + ":" + (sec < 10 ? "0" : "") + sec;
+            }
+            fill.setColor(PANEL);
+            canvas.drawRect(x, y, x + 88f * unit, y + 26f * unit, fill);
+            fill.setColor(0xFFCF7DFF);
+            canvas.drawRect(x + 8f * unit, y + 4f * unit, x + 13f * unit, y + 7f * unit, fill);
+            stroke.setColor(0xFFCF7DFF);
+            stroke.setStrokeWidth(2f * unit);
+            canvas.drawRect(x + 5f * unit, y + 8f * unit, x + 16f * unit, y + 20f * unit, stroke);
+            canvas.drawLine(x + 10f * unit, y + 10f * unit, x + 10f * unit, y + 15f * unit, stroke);
+            fill.setColor(seconds < 30 ? 0xFFFF796B : Color.WHITE);
+            digits.draw(canvas, clockText, x + 22f * unit, y + 5f * unit, 16f * unit, fill);
+            y += 29f * unit;
         }
+        text.setTextAlign(Paint.Align.LEFT);
+        text.setTextSize(13f * unit);
+        if (state.mode.teamBased()) {
+            fill.setColor(PANEL);
+            canvas.drawRect(x, y, x + 96f * unit, y + 17f * unit, fill);
+            fill.setColor(Team.BLUE.color());
+            canvas.drawRect(x + 4f * unit, y + 4f * unit, x + 8f * unit, y + 13f * unit, fill);
+            fill.setColor(Team.RED.color());
+            canvas.drawRect(x + 37f * unit, y + 4f * unit, x + 41f * unit, y + 13f * unit, fill);
+            text.setColor(Color.WHITE);
+            canvas.drawText(Integer.toString(state.blueScore), x + 11f * unit, y + 13f * unit, text);
+            canvas.drawText(Integer.toString(state.redScore), x + 44f * unit, y + 13f * unit, text);
+            text.setTextSize(10f * unit);
+            canvas.drawText("/" + state.scoreLimit, x + 71f * unit, y + 13f * unit, text);
+            y += 18f * unit;
+        } else if (state.mode == GameMode.ZOMBIE || state.mode == GameMode.GUN_GAME || state.scoreLimit > 0) {
+            String score = state.mode == GameMode.ZOMBIE ? "WAVE " + state.wave + "  ·  " + state.enemiesAlive + " LEFT"
+                    : state.mode == GameMode.GUN_GAME ? "LEVEL " + (state.ladderStep + 1) + " / " + state.ladderTotal
+                    : state.kills + " / " + state.scoreLimit;
+            fill.setColor(PANEL);
+            canvas.drawRect(x, y, x + text.measureText(score) + 10f * unit, y + 17f * unit, fill);
+            text.setColor(GOLD);
+            canvas.drawText(score, x + 5f * unit, y + 13f * unit, text);
+            y += 18f * unit;
+        }
+        text.setColor(Color.WHITE);
+        text.setTextSize(13f * unit);
+        text.setShadowLayer(2f * unit, 0f, unit, Color.BLACK);
+        canvas.drawText(state.mode.label(), x, y + 12f * unit, text);
         if (!state.hardcoreHud && !state.killCam && !state.areaName.isEmpty()) {
+            text.setTextSize(10f * unit);
+            canvas.drawText(state.areaName, x, y + 25f * unit, text);
+        }
+        text.clearShadowLayer();
+    }
+
+    private void drawLeaders(Canvas canvas, HudSnapshot state, float unit) {
+        if (state.hardcoreHud || scoreboardVisible || state.movementTrial || state.mode == GameMode.RANGE
+                || state.scoreboardCount < 2) return;
+        int count = Math.min(leaders.length, state.scoreboardCount);
+        Arrays.fill(leaders, -1);
+        for (int row = 0; row < state.scoreboardCount; row++) {
+            int at = 0;
+            while (at < count && leaders[at] >= 0 && state.rowScore[leaders[at]] >= state.rowScore[row]) at++;
+            if (at == count) continue;
+            System.arraycopy(leaders, at, leaders, at + 1, count - at - 1);
+            leaders[at] = row;
+        }
+        float right = getWidth() - (touchControlsVisible ? 90f : 9f) * unit;
+        float width = Math.min(128f * unit, getWidth() * .22f);
+        float left = right - width;
+        float top = 9f * unit;
+        fill.setColor(PANEL);
+        canvas.drawRect(left, top, right, top + (3f + 14f * count) * unit, fill);
+        for (int i = 0; i < count; i++) {
+            int row = leaders[i];
+            float base = top + (12f + i * 14f) * unit;
+            text.setTextAlign(Paint.Align.LEFT);
             text.setTextSize(11f * unit);
-            text.setColor(0xFFE1D6B4);
-            canvas.drawText(state.areaName, cx, 58f * unit, text);
+            text.setColor(0xFFC1C3CC);
+            canvas.drawText(Integer.toString(i + 1), left + 4f * unit, base, text);
+            text.setColor(state.rowIsPlayer[row] ? LIME : state.rowColor[row]);
+            String name = state.rowName[row];
+            if (name != null) {
+                int save = canvas.save();
+                canvas.clipRect(left, base - 12f * unit, right - 32f * unit, base + 3f * unit);
+                canvas.drawText(name, left + 17f * unit, base, text);
+                canvas.restoreToCount(save);
+            }
+            text.setColor(Color.WHITE);
+            text.setTextAlign(Paint.Align.RIGHT);
+            canvas.drawText(Integer.toString(state.rowScore[row]), right - 5f * unit, base, text);
         }
     }
 
@@ -1841,19 +1911,19 @@ public final class HudView extends View {
     }
 
     private void drawMinimap(Canvas canvas, HudSnapshot state, float unit) {
-        float size = 78f * unit;
-        float left = 18f * unit;
-        float top = 18f * unit;
+        float size = 54f * unit;
+        float left = 115f * unit;
+        float top = 9f * unit;
         float cx = left + size * 0.5f;
         float cy = top + size * 0.5f;
 
         fill.setColor(0x99101010);
         rect.set(left, top, left + size, top + size);
-        canvas.drawRoundRect(rect, 12f * unit, 12f * unit, fill);
+        canvas.drawRoundRect(rect, 2f * unit, 2f * unit, fill);
 
         canvas.save();
         path.reset();
-        path.addRoundRect(rect, 12f * unit, 12f * unit, Path.Direction.CW);
+        path.addRoundRect(rect, 2f * unit, 2f * unit, Path.Direction.CW);
         canvas.clipPath(path);
 
         if (minimap != null) {
@@ -1901,13 +1971,14 @@ public final class HudView extends View {
 
         stroke.setStrokeWidth(1.4f * unit);
         stroke.setColor(0x55FFFFFF);
-        canvas.drawRoundRect(rect, 12f * unit, 12f * unit, stroke);
+        canvas.drawRoundRect(rect, 2f * unit, 2f * unit, stroke);
     }
 
     private void drawKillFeed(Canvas canvas, HudSnapshot state, float unit) {
-        float right = KillFeedRenderer.rightEdge(getWidth(), unit);
-        float left = KillFeedRenderer.leftEdge(getWidth(), unit);
-        float top = KillFeedRenderer.firstBaseline(state, unit) - 13f * unit;
+        if (state.feedCount == 0) return;
+        float left = 9f * unit;
+        float right = Math.min(left + 166f * unit, getWidth() * .40f);
+        float top = 88f * unit;
         float bottom = getHeight();
         weaponInfoBounds(killFeedAvoidanceBounds);
         bottom = avoidFeedOverlap(killFeedAvoidanceBounds, left, right, top, bottom, unit);
@@ -1929,7 +2000,7 @@ public final class HudView extends View {
                     stickRestX + joystickRadius, stickRestY + joystickRadius);
             bottom = avoidFeedOverlap(killFeedAvoidanceBounds, left, right, top, bottom, unit);
         }
-        killFeedRenderer.draw(canvas, state, getWidth(), getHeight(), unit, bottom);
+        killFeedRenderer.drawBottomLeft(canvas, state, left, right, top, bottom, unit);
     }
 
     private static float avoidFeedOverlap(RectF bounds, float left, float right, float top,
@@ -1963,14 +2034,26 @@ public final class HudView extends View {
     }
 
     private void drawBanner(Canvas canvas, HudSnapshot state, float unit) {
-        if (state.banner == null || state.banner.isEmpty()) {
-            return;
-        }
+        boolean award = state.eliminationLife > 0f && state.alive && !state.killCam;
+        if (!award && (state.banner == null || state.banner.isEmpty())) return;
+        float alpha = award ? Math.min(1f, state.eliminationLife * 4f) : Math.min(1f, state.bannerLife);
+        float cx = getWidth() * .5f;
+        float baseline = state.objectiveCount > 0 ? 34f * unit : getHeight() * .20f;
+        String label = award ? (state.eliminationHeadshot ? "HEADSHOT" : "ELIMINATION") : state.banner;
         text.setTextAlign(Paint.Align.CENTER);
-        text.setTextSize(28f * unit);
-        float alpha = Math.min(1f, state.bannerLife);
-        text.setColor(((int) (alpha * 255) << 24) | 0x00FFB68A);
-        canvas.drawText(state.banner, getWidth() * 0.5f, getHeight() * 0.28f, text);
+        text.setTextSize((award ? 25f : 19f) * unit);
+        float maxWidth = getWidth() * .40f;
+        float measured = text.measureText(label);
+        if (measured > maxWidth) text.setTextSize(text.getTextSize() * maxWidth / measured);
+        text.setShadowLayer(2f * unit, 0f, 1.2f * unit, withOpacity(0xBB181820, alpha));
+        text.setColor(withOpacity(Color.WHITE, alpha));
+        canvas.drawText(label, cx, baseline, text);
+        if (award) {
+            text.setTextSize(18f * unit);
+            text.setColor(withOpacity(GOLD, alpha));
+            canvas.drawText("+" + state.eliminationPoints, cx, baseline + 19f * unit, text);
+        }
+        text.clearShadowLayer();
     }
 
     private void drawScoreboard(Canvas canvas, HudSnapshot state, float unit) {

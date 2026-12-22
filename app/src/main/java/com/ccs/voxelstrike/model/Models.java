@@ -122,6 +122,8 @@ public final class Models {
                 .box(1, 3, 3, 4, 5, 6, Materials.CLOTH_DARK)
                 .box(1, 0, 4, 4, 3, 9, material)
                 .box(1, 8, 0, 4, 8, 0, Materials.GUN_GRIP)
+                .box(4, 8, 1, 5, 9, 3, Materials.SKIN)
+                .box(1, 9, 0, 3, 9, 1, Materials.SKIN)
                 .pivot(3, 9, 2);
     }
 

@@ -315,7 +315,7 @@ public final class ExpansionDressing {
         workshop(b, 10, 100, 19, 18, 10, Materials.BRICK_ORANGE, Materials.PLASTER);
         for (int x : new int[]{32, 78}) {
             b.fill(x, G - 1, 9, x + 18, G - 1, 23, Materials.ASPHALT);
-            car(b, x + 2, 12, x == 32 ? Materials.CORAL : Materials.SKY_BLUE);
+            b.parkedCar(x + 2, 12, x == 32 ? Materials.CORAL : Materials.SKY_BLUE);
             planter(b, x + 1, 105, 8, 5, Materials.BRICK_WHITE);
         }
         b.fill(8, G - 1, 32, 26, G - 1, 45, Materials.TILE_FLOOR);
@@ -324,7 +324,7 @@ public final class ExpansionDressing {
         planter(b, 110, 35, 8, 7, Materials.PLASTER);
         canopy(b, 53, 7, 21, 5, 9, Materials.PLASTER, Materials.ROOF_TEAL);
         b.fill(34, G - 1, 112, 73, G - 1, 117, Materials.ASPHALT);
-        car(b, 46, 113, Materials.PAINT_RED);
+        b.parkedCar(46, 113, Materials.PAINT_RED);
         for (int[] p : new int[][]{{36,36},{84,36},{36,78},{84,78}}) {
             b.fill(p[0], G, p[1], p[0] + 3, G + 1, p[1] + 2, Materials.WOOD_DARK);
         }
@@ -493,7 +493,7 @@ public final class ExpansionDressing {
         }
         tank(b, 19, 110, 4, 6, Materials.PLASTER, Materials.TRIM_BLUE);
         tank(b, 109, 21, 4, 6, Materials.PLASTER, Materials.TRIM_RED);
-        car(b, 13, 36, Materials.CORAL); car(b, 103, 85, Materials.SKY_BLUE);
+        b.parkedCar(13, 36, Materials.CORAL); b.parkedCar(103, 85, Materials.SKY_BLUE);
         for (int x : new int[]{37, 80}) {
             rocks(b, x, 7, Materials.SANDSTONE, Materials.SAND_LIGHT);
             rocks(b, x, 116, Materials.SANDSTONE, Materials.SAND_LIGHT);
@@ -676,16 +676,6 @@ public final class ExpansionDressing {
         b.fill(x, G + 11, z, x, G + y + 7, z, Materials.STEEL);
         b.fill(x - 4, G + y + 5, z, x + 4, G + y + 5, z, trim);
         b.fill(x - 2, G + y + 7, z, x + 2, G + y + 7, z, Materials.SNOW);
-    }
-
-    private static void car(MapBuilder b, int x, int z, int color) {
-        b.fill(x, G + 1, z, x + 10, G + 2, z + 4, color);
-        b.fill(x + 3, G + 3, z, x + 7, G + 4, z + 4, color);
-        b.fill(x + 3, G + 3, z, x + 7, G + 3, z, Materials.VISOR);
-        b.fill(x + 3, G + 3, z + 4, x + 7, G + 3, z + 4, Materials.VISOR);
-        for (int px : new int[]{x + 1, x + 8}) for (int pz : new int[]{z, z + 4}) {
-            b.fill(px, G, pz, px + 1, G + 1, pz, Materials.RUBBER);
-        }
     }
 
     private static void trackedVehicle(MapBuilder b, int x, int z, int color) {

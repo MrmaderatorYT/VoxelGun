@@ -141,6 +141,9 @@ public final class Match {
     private float hitMarker;
     private boolean hitMarkerLethal;
     private float bannerLife;
+    private int eliminationPoints;
+    private boolean eliminationHeadshot;
+    private float eliminationLife;
     private String banner = "";
     private int bestStreak;
     private int headshots;
@@ -578,6 +581,7 @@ public final class Match {
 
         if (state == State.PLAYING) clock += dt;
         bannerLife = Math.max(0f, bannerLife - dt);
+        eliminationLife = Math.max(0f, eliminationLife - dt);
         hitMarker = Math.max(0f, hitMarker - dt * 2.6f);
 
         // Large matches need a little more path throughput, but keep a hard ceiling so one frame
@@ -1737,13 +1741,17 @@ public final class Match {
         }
         attacker.kills++;
         attacker.streak++;
-        attacker.score += headshot ? 150 : 100;
+        int killPoints = headshot ? 150 : 100;
+        attacker.score += killPoints;
         if (config.mode.buyMenu() && !config.mode.freeArsenal()) {
             attacker.money = Economy.clamp(attacker.money + Economy.killReward(weapon)
                     + (headshot ? Economy.HEADSHOT_BONUS : 0));
             victim.money = Economy.clamp(victim.money + Economy.DEATH_CONSOLATION);
         }
         if (attacker == player) {
+            eliminationPoints = killPoints;
+            eliminationHeadshot = headshot;
+            eliminationLife = 1.15f;
             bestStreak = Math.max(bestStreak, player.streak);
             if (weapon != null) {
                 weaponKills[weapon.ordinal()]++;
@@ -2332,6 +2340,9 @@ public final class Match {
         out.finished = state == State.FINISHED;
         out.banner = bannerLife > 0f ? banner : "";
         out.bannerLife = bannerLife;
+        out.eliminationLife = eliminationLife;
+        out.eliminationPoints = eliminationPoints;
+        out.eliminationHeadshot = eliminationHeadshot;
         out.fps = fps;
         out.frameP95 = frameP95;
         for (int i = 0; i < out.cpuMicros.length; i++) out.cpuMicros[i] = metrics.averageMicros(i);

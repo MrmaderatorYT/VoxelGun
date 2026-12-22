@@ -1,6 +1,7 @@
 package com.ccs.voxelstrike.map.maps;
 
 import com.ccs.voxelstrike.map.MapBuilder;
+import com.ccs.voxelstrike.map.scenery.AmbientDressing;
 import com.ccs.voxelstrike.map.scenery.DecorRecipes;
 import com.ccs.voxelstrike.map.scenery.MapScenery;
 import com.ccs.voxelstrike.voxel.Materials;
@@ -35,6 +36,7 @@ final class FarmlandBattlefield {
         roadsideCover(b);
         callouts(b);
         preserveRoutes(b);
+        BattlefieldDistricts.build(b, BattlefieldDistricts.Region.FARM, null);
     }
 
     private static void watercourse(MapBuilder b) {
@@ -282,12 +284,8 @@ final class FarmlandBattlefield {
         b.fill(542, G + 12, 398, 547, G + 15, 398, Materials.FRAME_LIGHT);
         // Mill sails use thin opaque scenery cuboids: visible at range, never snag movement.
         MapScenery s = b.scenery();
-        s.box(543.6f, 14, 397.75f, 2.8f, 37, .65f, Materials.WOOD_DARK);
-        s.box(526.5f, 31.3f, 397.75f, 37, 2.8f, .65f, Materials.WOOD_DARK);
-        s.box(543.8f, 36, 397.3f, 6, 14, .35f, Materials.CANVAS);
-        s.box(539.5f, 15, 397.3f, 6, 13, .35f, Materials.CANVAS);
-        s.box(527.5f, 31.5f, 397.3f, 13, 6, .35f, Materials.CANVAS);
-        s.box(550, 27.5f, 397.3f, 13, 6, .35f, Materials.CANVAS);
+        s.box(543.6f, 31, 395.9f, 2.8f, 2.8f, 6, Materials.WOOD_DARK);
+        AmbientDressing.windmill(s, 545, 32.5f, 396, 18.5f);
         ellipse(b, 545, 409, 35, 33, Materials.STONE_LIGHT);
         // The mill yard opens to the bridge, farm, orchard and southern lane.
         path(b, 478, 406, 546, 406, 7, Materials.DIRT);

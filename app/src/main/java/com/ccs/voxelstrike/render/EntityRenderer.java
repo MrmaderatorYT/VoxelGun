@@ -45,6 +45,11 @@ public final class EntityRenderer {
     private final WeaponMesh[] objectiveRings = new WeaponMesh[3];
     private WeaponMesh objectiveCore;
     private WeaponMesh rocketMesh;
+    private WeaponMesh sleeve;
+    private final WeaponMesh[] gloves = new WeaponMesh[3];
+    private final float[] previousSleeve = Mat4.create();
+    private final float[] previousGlove = Mat4.create();
+    private int previousGloveId = -1;
 
     private final float[] entity = new float[16];
     private final float[] previousEntity = new float[16];
@@ -80,6 +85,14 @@ public final class EntityRenderer {
             }
         }
         rocketMesh = new WeaponMesh(Models.rocket());
+        // Cuff at the wrist, sleeve extending back towards the lower edge of the camera.
+        sleeve = new WeaponMesh(new VoxelModel(6, 6, 21)
+                .box(0, 0, 0, 5, 5, 20, Materials.CLOTH_DARK)
+                .box(0, 0, 0, 5, 5, 1, Materials.TRIM_GREY).pivot(3, 3, 0));
+        for (int i = 0; i < gloves.length; i++) {
+            gloves[i] = new WeaponMesh(Models.glove(i == 0 ? Materials.CLOTH_DARK
+                    : Cosmetics.material(i)));
+        }
         int[] markerMaterials = {Materials.SUNNY, Materials.NEON_CYAN, Materials.EMERGENCY};
         for (int i = 0; i < objectiveRings.length; i++) {
             VoxelModel ring = new VoxelModel(17, 1, 17).pivot(8.5f, 0f, 8.5f);
@@ -345,6 +358,12 @@ public final class EntityRenderer {
         applyPivot(local, mesh.model, mesh.firstPersonScale * sizeBlend);
         drawViewPart(shader, mesh, previousViewLocal, reset);
 
+        int gloveId = Math.max(0, Math.min(gloves.length - 1, player.gloveColor));
+        drawAttachment(shader, gloves[gloveId], .018f, -.012f, .012f, 0f, 0f,
+                .019f, previousGlove, reset || previousGloveId != gloveId);
+        drawAttachment(shader, sleeve, .025f, -.150f, .105f, -.09f, 19f,
+                .029f, previousSleeve, reset);
+        previousGloveId = gloveId;
         WeaponMesh charm = charms.get(player.charm);
         if (charm != null && !grenade && !melee) {
             drawAttachment(shader, charm, .075f, .025f, -.10f,
@@ -402,6 +421,8 @@ public final class EntityRenderer {
     }
 
     public void release() {
+        for (WeaponMesh glove : gloves) if (glove != null) glove.mesh.release();
+        if (sleeve != null) { sleeve.mesh.release(); sleeve = null; }
         for (WeaponMesh mesh : objectiveRings) if (mesh != null) mesh.mesh.release();
         if (objectiveCore != null) { objectiveCore.mesh.release(); objectiveCore = null; }
         for (WeaponMesh mesh : cosmeticWeapons.values()) mesh.mesh.release();

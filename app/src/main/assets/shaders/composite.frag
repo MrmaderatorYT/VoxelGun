@@ -16,6 +16,7 @@ uniform float uFogDensity;
 uniform float uRayTracing;       // 0 = analytic fallback, 1 = traced lighting
 uniform float uReflectionStrength;
 uniform float uPlayerHighlights;
+uniform float uCloudTime;
 uniform mat4 uView;
 
 #ifndef RASTER_ONLY
@@ -69,7 +70,18 @@ void main() {
     // Evaluate derivatives before divergent branches (sky, models, different materials).
     float footprint = max(length(dFdx(world)), length(dFdy(world)));
     if (depth >= 0.99999) {
-        outColor = vec4(sunAndSky(viewRay), 1.0);
+        vec3 sky = sunAndSky(viewRay);
+        if (viewRay.y > 0.07 && uCloudTime >= 0.0) {
+            // Horizontal cloud deck. Quantise in the moving plane so the edges stay blocky.
+            vec2 plane = viewRay.xz / viewRay.y + vec2(0.014, 0.005) * uCloudTime;
+            vec2 grid = floor(plane * vec2(16.0, 24.0));
+            float density = surfaceHash(floor(grid / 9.0)) * 0.68
+                          + surfaceHash(floor((grid + 2.0) / 4.0)) * 0.32;
+            float cover = smoothstep(0.61, 0.71, density) * smoothstep(0.07, 0.30, viewRay.y);
+            vec3 cloud = mix(uSkyHorizon, uSunColor, 0.55) * uSkyIntensity;
+            sky = mix(sky, cloud * (0.92 + 0.20 * step(0.79, density)), cover * 0.74);
+        }
+        outColor = vec4(sky, 1.0);
         return;
     }
 
@@ -112,7 +124,10 @@ void main() {
     vec3 specular = f0 * uSunColor * uSunIntensity * ndl * sunVisibility
             * specularGgx(normal, view, uSunDirection, material.roughness);
 
-    vec3 ambient = diffuseAlbedo * indirect * occlusion;
+    // A soft fill keeps unlit wall faces distinct from black trim in covered lanes.
+    vec3 diffuseFill = min(vec3(0.20, 0.22, 0.25), uSkyHorizon * uSkyIntensity * 0.5)
+            * (0.82 + 0.18 * normal.y);
+    vec3 ambient = diffuseAlbedo * max(indirect, diffuseFill) * occlusion;
 
     vec3 color = direct + specular + ambient + material.emissive;
 

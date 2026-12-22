@@ -70,27 +70,29 @@ final class AlpineDressing {
         for (int i = 0; i < 5; i++)
             s.box(401 + i * 1.4f, 35, 355, .12f, 1.2f, 2, Materials.STEEL);
         // Two suspended cable runs climb toward the eastern summit, crossing above routes.
-        for (int i = 0; i < 156; i++) {
-            float t = i / 155f, x = 413 + i, z = 345 + 43 * t;
-            float y = 22 + 36 * t - 2.5f * (float) Math.sin(t * Math.PI);
-            s.box(x, y, z, 1.1f, .12f, .12f, Materials.STEEL);
-            s.box(x, y, z + 3.2f, 1.1f, .12f, .12f, Materials.STEEL);
+        MovingProp.Cable line = new MovingProp.Cable(413, 22, 345, 568, 58, 388, 2.5f);
+        for (int i = 0; i < 155; i++) {
+            float t = i / 155f;
+            for (float offset : new float[]{0f, 3.2f})
+                s.box(line.x(t), line.y(t), line.z(t) + offset, 1.06f, .32f, .32f, Materials.STEEL);
         }
         for (int i : new int[]{39, 88, 134, 155}) {
-            float t = i / 155f, x = 413 + i, z = 345 + 43 * t;
-            float y = 22 + 36 * t - 2.5f * (float) Math.sin(t * Math.PI);
+            float t = i / 155f, x = line.x(t), y = line.y(t), z = line.z(t);
             int ground = b.world().standableLevel((int) x, (int) z, 3, 2);
             if (ground < 0) ground = 3;
             s.box(x - .3f, ground, z + 1.3f, .6f, Math.max(.5f, y - ground), .6f, Materials.STEEL);
             s.box(x - 2, y - .1f, z - 1, 4, .35f, 5.2f, Materials.STEEL);
         }
-        for (int i : new int[]{26, 67, 111}) {
-            float t = i / 155f, x = 413 + i, z = 345 + 43 * t;
-            float y = 22 + 36 * t - 2.5f * (float) Math.sin(t * Math.PI);
-            s.box(x, y - 2, z, .15f, 2, .15f, Materials.STEEL);
-            s.box(x - 2, y - 5, z - 1.2f, 4, 1, 2.5f, Materials.TRIM_RED);
-            s.box(x - 2, y - 4, z - 1.2f, 4, 2, 2.5f, Materials.VISOR);
-            s.box(x - 2.1f, y - 2.1f, z - 1.3f, 4.2f, .2f, 2.7f, Materials.ROOF_BLUE);
+        for (int lane = 0; lane < 2; lane++) {
+            MovingProp car = s.cabin(line, lane * (float) Math.PI);
+            float z = lane * 3.2f;
+            int paint = lane == 0 ? Materials.TRIM_RED : Materials.ROOF_BLUE;
+            car.box(-.12f, -2, z - .1f, .24f, 2.25f, .24f, Materials.STEEL);
+            car.box(-2, -5, z - 1.15f, 4, 1, 2.3f, paint);
+            car.box(-2, -4, z - 1.15f, 4, 2, 2.3f, Materials.VISOR);
+            car.box(-2.1f, -2.1f, z - 1.25f, 4.2f, .2f, 2.5f, paint);
+            for (int x : new int[]{-2, 0, 2})
+                car.box(x - .08f, -4, z - 1.19f, .16f, 2, 2.38f, Materials.FRAME_LIGHT);
         }
         DecorRecipes.standingSign(s, 366, 3, 313, "GONDOLA", .3f, Materials.TRIM_BLUE);
     }

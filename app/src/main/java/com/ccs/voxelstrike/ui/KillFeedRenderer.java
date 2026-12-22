@@ -3,6 +3,7 @@ package com.ccs.voxelstrike.ui;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 
 import androidx.appcompat.content.res.AppCompatResources;
@@ -39,6 +40,7 @@ public final class KillFeedRenderer {
         rocket = vector(context, R.drawable.ic_kill_rocket);
         fall = vector(context, R.drawable.ic_kill_fall);
         text.setTextAlign(Paint.Align.LEFT);
+        text.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
     }
 
     private static Drawable vector(Context context, int resource) {
@@ -74,9 +76,22 @@ public final class KillFeedRenderer {
         }
         float right = rightEdge(width, unit);
         float left = leftEdge(width, unit);
+        drawRows(canvas, state, left, right, firstBaseline(state, unit),
+                Math.min(height, bottomLimit), unit, false);
+    }
+
+    /** In a match the latest elimination sits immediately above the local movement controls. */
+    void drawBottomLeft(Canvas canvas, HudSnapshot state, float left, float right,
+                        float top, float bottom, float unit) {
+        int rows = Math.min(state.feedCount, (int) ((bottom - top) / (28f * unit)));
+        if (rows <= 0) return;
+        drawRows(canvas, state, left, right, bottom - rows * 28f * unit + 13f * unit,
+                bottom, unit, true);
+    }
+
+    private void drawRows(Canvas canvas, HudSnapshot state, float left, float right,
+                          float baseline, float bottom, float unit, boolean fromLeft) {
         float available = right - left;
-        float baseline = firstBaseline(state, unit);
-        float bottom = Math.min(height, bottomLimit);
         float rowStep = 28f * unit;
         float weaponSize = Math.min(13f * unit, available);
         float nameGap = 4f * unit;
@@ -84,7 +99,9 @@ public final class KillFeedRenderer {
         int clipped = canvas.save();
         canvas.clipRect(left, baseline - 13f * unit, right, bottom);
         int rows = Math.min(state.feedCount, HudSnapshot.MAX_FEED);
-        for (int i = 0; i < rows && baseline + 15f * unit <= bottom; i++) {
+        if (fromLeft) rows = Math.min(rows, Math.round((bottom - baseline + 13f * unit) / rowStep));
+        for (int row = 0; row < rows && baseline + 15f * unit <= bottom + .01f; row++) {
+            int i = fromLeft ? rows - 1 - row : row;
             float life = state.feedLife[i];
             if (!(life > 0f)) continue;
             int alpha = Math.round(255f * Math.min(1f, life / 1.2f));
@@ -101,7 +118,12 @@ public final class KillFeedRenderer {
             attackerBudget = Math.min(text.measureText(attacker), nameBudget - victimBudget);
             float attackerWidth = fittedWidth(attacker, attackerBudget);
             float victimWidth = fittedWidth(victim, victimBudget);
-            float x = right - attackerWidth - victimWidth - weaponSize - 2f * nameGap;
+            float rowWidth = attackerWidth + victimWidth + weaponSize + 2f * nameGap;
+            float x = fromLeft ? left : right - rowWidth;
+            if (fromLeft) {
+                text.setColor((alpha * 2 / 3) << 24 | 0x202129);
+                canvas.drawRect(left, baseline - 12f * unit, left + rowWidth, baseline + 2f * unit, text);
+            }
             text.setColor(shade | readableColor(state.feedAttackerColor[i]));
             drawText(canvas, attacker, x, baseline, attackerBudget);
             x += attackerWidth + nameGap;
@@ -119,7 +141,7 @@ public final class KillFeedRenderer {
                     : Math.max(0, (int) ((available + gap) / (traitSize + gap)));
             int count = Math.min(traitCount(flags), capacity);
             float traitsWidth = count == 0 ? 0f : count * traitSize + (count - 1) * gap;
-            float traitX = right - traitsWidth;
+            float traitX = fromLeft ? left : right - traitsWidth;
             int shown = 0;
             for (int t = 0; t < TRAITS.length && shown < count; t++) {
                 if ((flags & TRAITS[t]) == 0) continue;
@@ -132,7 +154,8 @@ public final class KillFeedRenderer {
             float labelGap = count == 0 ? 0f : 4f * unit;
             float labelBudget = Math.max(0f, available - traitsWidth - labelGap);
             float labelWidth = fittedWidth(state.feedWeapon[i], labelBudget);
-            drawText(canvas, state.feedWeapon[i], right - traitsWidth - labelGap - labelWidth,
+            float labelX = fromLeft ? left + traitsWidth + labelGap : right - traitsWidth - labelGap - labelWidth;
+            drawText(canvas, state.feedWeapon[i], labelX,
                     baseline + 12f * unit, labelBudget);
             baseline += rowStep;
         }

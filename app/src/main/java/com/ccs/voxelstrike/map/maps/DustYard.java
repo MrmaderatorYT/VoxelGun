@@ -8,24 +8,24 @@ import com.ccs.voxelstrike.map.scenery.ClassicArenaDressing;
 import com.ccs.voxelstrike.voxel.Materials;
 
 /**
- * Sun-baked desert compound. Mirrored bases, a raised mid plaza and two flank routes, so the
+ * Open-air freight compound. Mirrored bases, a raised mid plaza and two flank routes, so the
  * three classic engagement ranges (long mid, mid-range flank, close tunnel) are all present.
  */
 public final class DustYard extends GameMap {
     private static final int G = MapBuilder.GROUND;
 
     public DustYard() {
-        super("dust_yard", "Dust Yard", "Desert compound · long mid");
+        super("dust_yard", "Dust Yard", "Freight courtyard · long mid");
     }
 
     @Override
     public MapEnvironment environment() {
         return MapEnvironment.builder()
                 .sun(-0.46f, 0.74f, 0.49f)
-                .sunColor(1.00f, 0.90f, 0.72f, 5.0f)
+                .sunColor(1.00f, 0.93f, 0.85f, 1.85f)
                 .sunAngle(0.028f)
-                .sky(0.26f, 0.42f, 0.72f, 0.86f, 0.78f, 0.62f, 1.15f)
-                .fog(0.0085f)
+                .sky(0.14f, 0.47f, 0.70f, 0.59f, 0.69f, 0.73f, 1.0f)
+                .fog(0.0035f)
                 .exposure(1.0f)
                 .build();
     }
@@ -37,10 +37,9 @@ public final class DustYard extends GameMap {
 
     @Override
     protected void generate(MapBuilder b) {
-        b.ground(Materials.SAND, Materials.SANDSTONE, 0.14f);
-        b.speckle(0, G - 1, 0, SIZE_X - 1, G - 1, SIZE_Z - 1, Materials.SAND, Materials.DIRT, 0.08f);
+        b.fill(0, 0, 0, SIZE_X - 1, G - 1, SIZE_Z - 1, Materials.DIRT);
         // Lower enclosing walls let the new bazaar rooflines read against the sky.
-        b.boundary(4, 11, Materials.BRICK_TAN, Materials.BRICK_TAN_ALT, Materials.TRIM_RED);
+        b.boundary(4, 11, Materials.BRICK_WHITE_ALT, Materials.BRICK_WHITE, Materials.TRIM_GREY);
 
         for (int side = 0; side < 2; side++) {
             base(b, side);
@@ -83,15 +82,14 @@ public final class DustYard extends GameMap {
 
     /** Walled spawn compound with a covered exit and a sniper balcony. */
     private void base(MapBuilder b, int side) {
-        int wall = Materials.SANDSTONE;
+        int wall = side == 0 ? Materials.TRIM_BLUE : Materials.CONCRETE_DARK;
         int x0 = mx(10, side);
         int x1 = mx(30, side);
         int lo = Math.min(x0, x1);
         int hi = Math.max(x0, x1);
 
         b.walls(lo, G, 48, hi, G + 8, 80, wall);
-        b.fill(lo, G - 1, 48, hi, G - 1, 80, Materials.CONCRETE);
-        b.speckle(lo, G - 1, 48, hi, G - 1, 80, Materials.CONCRETE, Materials.SAND, 0.2f);
+        b.speckle(lo, G - 1, 48, hi, G - 1, 80, Materials.DIRT, Materials.CONCRETE_DARK, 0.025f);
 
         // Exit toward mid plus two side doors.
         int exit = mx(30, side);
@@ -103,12 +101,12 @@ public final class DustYard extends GameMap {
         int balcony = mx(26, side);
         b.fill(Math.min(balcony, mx(30, side)), G + 4, 56, Math.max(balcony, mx(30, side)), G + 4, 72,
                 Materials.WOOD);
-        b.stairs(mx(20, side), G, 58, side == 0 ? 0 : 1, 5, 4, Materials.SANDSTONE);
+        b.stairs(mx(20, side), G, 58, side == 0 ? 0 : 1, 5, 4, Materials.CONCRETE_DARK);
         b.landing(mx(25, side), G + 4, 58, mx(26, side), 61, Materials.WOOD);
         b.fill(Math.min(balcony, mx(30, side)), G + 5, 56, Math.max(balcony, mx(30, side)), G + 5, 56,
-                Materials.SANDSTONE);
+                Materials.CONCRETE_DARK);
         b.fill(Math.min(balcony, mx(30, side)), G + 5, 72, Math.max(balcony, mx(30, side)), G + 5, 72,
-                Materials.SANDSTONE);
+                Materials.CONCRETE_DARK);
 
         // Team colour banner so players can read which side they are on at a glance.
         int banner = side == 0 ? Materials.TEAM_BLUE : Materials.TEAM_RED;
@@ -127,7 +125,7 @@ public final class DustYard extends GameMap {
         int lo = Math.min(x0, x1);
         int hi = Math.max(x0, x1);
 
-        b.fill(lo, G, 22, hi, G + 6, 34, Materials.SANDSTONE);
+        b.fill(lo, G, 22, hi, G + 6, 34, Materials.CONCRETE_DARK);
         b.clear(lo, G, 24, hi, G + 4, 32);
         b.fill(lo, G - 1, 24, hi, G - 1, 32, Materials.CONCRETE);
 
@@ -144,7 +142,7 @@ public final class DustYard extends GameMap {
 
         // Connector down to the base.
         b.clear(mx(30, side), G, 40, mx(34, side), G + 4, 48);
-        b.fill(mx(29, side), G, 38, mx(35, side), G + 6, 38, Materials.SANDSTONE);
+        b.fill(mx(29, side), G, 38, mx(35, side), G + 6, 38, Materials.CONCRETE_DARK);
         b.doorway(mx(32, side), G, 38, 1, 5, 4);
     }
 
@@ -152,9 +150,9 @@ public final class DustYard extends GameMap {
     private void southYard(MapBuilder b, int side) {
         for (int i = 0; i < 3; i++) {
             int x = mx(38 + i * 10, side);
-            b.fill(x, G, 92, x, G + 6, 92, Materials.SANDSTONE);
-            b.fill(x, G, 108, x, G + 6, 108, Materials.SANDSTONE);
-            b.fill(x, G + 7, 92, x, G + 7, 108, Materials.SANDSTONE);
+            b.fill(x, G, 92, x, G + 6, 92, Materials.CONCRETE_DARK);
+            b.fill(x, G, 108, x, G + 6, 108, Materials.CONCRETE_DARK);
+            b.fill(x, G + 7, 92, x, G + 7, 108, Materials.CONCRETE_DARK);
         }
         b.sandbags(mx(42, side), G, 98, true, 10, 2);
         b.sandbags(mx(52, side), G, 104, false, 8, 2);
@@ -165,7 +163,7 @@ public final class DustYard extends GameMap {
         // Rear balcony route: a real deck joins the rear stairs to the base, not midair.
         b.landing(mx(26, side), G + 4, 70, mx(33, side), 91, Materials.WOOD);
         b.stairs(Math.min(mx(26, side), mx(29, side)), G, 82, 2, 5, 4,
-                Materials.SANDSTONE);
+                Materials.CONCRETE_DARK);
         b.clear(mx(26, side), G + 5, 72, mx(33, side), G + 8, 80);
     }
 
@@ -180,10 +178,10 @@ public final class DustYard extends GameMap {
         b.doorway(58, G, 64, 0, 5, 3);
         b.doorway(70, G, 64, 0, 5, 3);
 
-        b.stairs(56, G, 58, 0, 3, 6, Materials.SANDSTONE);
-        b.stairs(72, G, 58, 1, 3, 6, Materials.SANDSTONE);
-        b.fill(58, G + 4, 56, 58, G + 4, 72, Materials.SANDSTONE);
-        b.fill(70, G + 4, 56, 70, G + 4, 72, Materials.SANDSTONE);
+        b.stairs(56, G, 58, 0, 3, 6, Materials.CONCRETE_DARK);
+        b.stairs(72, G, 58, 1, 3, 6, Materials.CONCRETE_DARK);
+        b.fill(58, G + 4, 56, 58, G + 4, 72, Materials.CONCRETE_DARK);
+        b.fill(70, G + 4, 56, 70, G + 4, 72, Materials.CONCRETE_DARK);
 
         b.crate(52, G, 48, 4, Materials.CRATE, Materials.WOOD_DARK);
         b.crate(72, G, 80, 4, Materials.CRATE, Materials.WOOD_DARK);
@@ -202,7 +200,7 @@ public final class DustYard extends GameMap {
         for (int side = 0; side < 2; side++) {
             int x = mx(44, side);
             b.fill(Math.min(x, mx(50, side)), G, 40, Math.max(x, mx(50, side)), G + 5, 44,
-                    Materials.SANDSTONE);
+                    Materials.CONCRETE_DARK);
             b.clear(Math.min(x, mx(50, side)) + 1, G, 41, Math.max(x, mx(50, side)) - 1, G + 3, 43);
             b.stairs(mx(52, side), G, 41, side == 0 ? 1 : 0, 6, 3, Materials.WOOD);
             b.lamp(mx(47, side), G + 6, 42, Materials.AIR);
@@ -216,12 +214,12 @@ public final class DustYard extends GameMap {
             b.doorway(mx(22, side), G, 80, 1, 5, 4);
             CombatLayout.walkway(b, mx(20, side), 34, mx(24, side), 48, Materials.CONCRETE);
             CombatLayout.walkway(b, mx(20, side), 80, mx(24, side), 112, Materials.CONCRETE);
-            CombatLayout.walkway(b, mx(20, side), 108, mx(56, side), 112, Materials.SAND);
+            CombatLayout.walkway(b, mx(20, side), 108, mx(56, side), 112, Materials.DIRT);
             // Sideways connector lets a tunnel player flank the raised mid position.
             CombatLayout.walkway(b, mx(52, side), 32, mx(56, side), 52, Materials.CONCRETE);
             // Clear a mistakenly crate-blocked main doorway, then screen it farther forward.
             CombatLayout.walkway(b, mx(29, side), 61, mx(36, side), 67, Materials.CONCRETE);
-            b.fill(mx(40, side), G, 60, mx(40, side), G + 3, 68, Materials.SANDSTONE);
+            b.fill(mx(40, side), G, 60, mx(40, side), G + 3, 68, Materials.CONCRETE_DARK);
             b.sandbags(mx(48, side), G, 110, true, 6, 3);
             b.sandbags(mx(70, side), G, 106, true, 6, 3);
             // Back door below the rooftop makes camping its sole approach harder.

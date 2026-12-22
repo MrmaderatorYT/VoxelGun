@@ -63,6 +63,9 @@ public final class HudSnapshot {
     public float hitMarker;
     public boolean hitMarkerLethal;
     public int hitKind;
+    public int eliminationPoints;
+    public boolean eliminationHeadshot;
+    public float eliminationLife;
     public int crosshairPreset;
     public int objectiveCount;
     public boolean conquest;

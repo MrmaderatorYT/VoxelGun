@@ -65,6 +65,8 @@ final class AlpineBattlefield {
         int width = b.world().sizeX(), depth = b.world().sizeZ();
         int[] heights = terrain(width, depth);
         grade(heights, width, depth);
+        BattlefieldDistricts.terrace(heights, width);
+        grade(heights, width, depth);
         for (int z = 0; z < depth; z++) for (int x = 0; x < width; x++) {
             int top = heights[x + width * z];
             int surface = surface(x, z, top, width);
@@ -83,6 +85,7 @@ final class AlpineBattlefield {
         foothillSites(b);
         plazasAndCover(b);
         mountainRoadEdges(b, heights, width);
+        BattlefieldDistricts.build(b, BattlefieldDistricts.Region.ALPINE, heights);
         forest(b, heights, width, depth);
         b.boundary(3, 10, Materials.STONE);
     }
@@ -140,6 +143,8 @@ final class AlpineBattlefield {
 
     private static boolean flatSite(int x, int z, int width) {
         if (x <= 27 || x >= width - 28) return true;
+        // The entrance arch and the path from each deployment share a level foundation.
+        if ((x <= 33 || x >= width - 34) && z >= 274 && z <= 302) return true;
         if ((x >= 33 && x <= 47 || x >= width - 48 && x <= width - 34)
                 && (z >= 258 && z <= 282 || z >= 294 && z <= 318)) return true;
         for (int rx : ROUTE_X) if (Math.abs(x - rx) <= 3) return true;
@@ -578,6 +583,7 @@ final class AlpineBattlefield {
     }
 
     private static boolean reservedTree(int x, int z, int width) {
+        if (BattlefieldDistricts.alpineSite(x, z)) return true;
         if (flatSite(x, z, width) || lakeRadius(x, z) < 1.5) return true;
         if (x >= 348 && x <= 460 && z >= 211 && z <= 231) return true;
         if (pathDistance(x, z, SHORE_WALK) <= 6 || pathDistance(x, z, WEST_TRAIL) <= 6

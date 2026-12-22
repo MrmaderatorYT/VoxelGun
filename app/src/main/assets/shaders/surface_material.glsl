@@ -63,32 +63,27 @@ Material readSurfaceMaterial(uint id, vec3 position, vec3 normal, float footprin
     float detail = 1.0 - smoothstep(0.04, 0.18, footprint);
     float structure = 1.0 - smoothstep(0.12, 0.65, footprint);
     if (id == 14u || id == 54u) {
-        float grain = surfaceGrain(uv, detail);
-        float patches = surfacePatches(uv, footprint);
-        // Top = green turf. Vertical faces = earth with a narrow root/turf edge.
-        vec3 earth = vec3(0.38, 0.255, 0.14) * (0.86 + grain * 0.28);
-        vec3 turf = m.albedo * (0.76 + patches * 0.34 + grain * 0.18);
-        vec2 bladeCell = floor(uv * 7.0);
-        vec2 blade = fract(uv * 7.0);
-        float lean = surfaceHash(bladeCell) * 0.44 - 0.22;
-        float stroke = 1.0 - smoothstep(0.08, 0.22,
-                abs(blade.x - 0.5 - (blade.y - 0.5) * lean));
-        stroke *= smoothstep(0.12, 0.3, blade.y) * (1.0 - smoothstep(0.6, 0.94, blade.y));
-        turf = mix(turf, m.albedo * vec3(1.08, 1.14, 0.83), stroke * detail * 0.42);
-        float turfCover = normal.y > 0.5 ? 1.0 : normal.y < -0.5 ? 0.0
-                : smoothstep(0.74, 0.88, fract(position.y - 0.001));
-        m.albedo = mix(earth, turf, turfCover);
+        vec3 turf = m.albedo * (0.94 + 0.10 * surfacePatches(uv, footprint));
+        float cap = normal.y > 0.5 ? 1.0 : normal.y < -0.5 ? 0.0
+                : smoothstep(0.76, 0.85, fract(position.y - 0.001));
+        m.albedo = mix(vec3(0.36, 0.25, 0.15), turf, cap);
     } else if (brickMaterial(id)) {
-        float grain = surfaceGrain(uv, detail);
-        float row = floor(uv.y / 0.38);
-        vec2 brickUv = vec2(uv.x / 1.15 + mod(row, 2.0) * 0.5, uv.y / 0.38);
-        float mortar = max(surfaceSeam(brickUv.x, 0.025, footprint / 1.15),
-                           surfaceSeam(brickUv.y, 0.045, footprint / 0.38));
-        float variation = surfaceHash(floor(brickUv));
-        vec3 brick = m.albedo * (0.88 + variation * 0.20 + (grain - 0.5) * 0.09);
-        // Warm, low-contrast mortar, not metre-wide alternating voxel blocks.
-        vec3 grout = mix(m.albedo, vec3(0.70, 0.67, 0.59), 0.55) * 0.72;
-        m.albedo = mix(m.albedo, mix(brick, grout, mortar), structure);
+        // Broad staggered courses. Only occasional bricks catch a different tone.
+        vec2 course = uv / vec2(2.2, 0.78);
+        course.x += mod(floor(course.y), 2.0) * 0.5;
+        float sampleTone = surfaceHash(floor(course));
+        float shade = sampleTone < 0.13 ? 0.84 : sampleTone > 0.88 ? 1.08 : 1.0;
+        m.albedo *= mix(1.0, shade, structure);
+    } else if (id == 15u || id == 3u || id == 55u) {
+        // Sparse rectangular flecks interrupt otherwise solid expanses of packed ground.
+        vec2 cell = uv / vec2(1.65, 1.15);
+        cell.x += mod(floor(cell.y), 2.0) * 0.5;
+        float tone = surfaceHash(floor(cell));
+        vec2 edge = abs(fract(cell) - 0.5);
+        float aa = max(0.006, footprint);
+        vec2 fleck = 1.0 - smoothstep(vec2(0.20, 0.14) - aa, vec2(0.20, 0.14) + aa, edge);
+        m.albedo *= 1.0 + (tone < 0.11 ? -0.20 : tone > 0.85 ? 0.22 : 0.0)
+                * fleck.x * fleck.y * structure;
     } else if (woodMaterial(id)) {
         vec2 boardUv = vec2(uv.x / 3.6, uv.y / 0.52);
         if (axis.y > 0.5) boardUv = vec2(uv.y / 3.6, uv.x / 0.52);
@@ -104,7 +99,7 @@ Material readSurfaceMaterial(uint id, vec3 position, vec3 normal, float footprin
         float patches = surfacePatches(uv, footprint), grain = surfaceGrain(uv, detail);
         m.albedo *= 0.83 + patches * 0.20 + grain * 0.17;
         m.roughness = 0.96;
-    } else if (id == 3u || id == 55u || id == 15u || id == 57u) {
+    } else if (id == 57u) {
         float patches = surfacePatches(uv, footprint), grain = surfaceGrain(uv, detail);
         m.albedo *= 0.83 + patches * 0.24 + grain * 0.12;
     } else if (id == 16u || id == 58u || id == 1u || id == 2u || id == 74u) {

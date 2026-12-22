@@ -32,8 +32,8 @@ public final class ClassicArenaDressing {
         MapScenery s = b.scenery();
         switch (id) {
             case "dust_yard" -> {
-                s.landmark("Bazaar", 64, 15, 24);
-                s.landmark("Sun Court", 64, 64, 22);
+                s.landmark("Market Row", 64, 15, 24);
+                s.landmark("Freight Court", 64, 64, 22);
                 s.landmark("Caravan Yard", 66, 114, 22);
                 desertDetails(b);
             }
@@ -70,21 +70,21 @@ public final class ClassicArenaDressing {
 
     private static void desert(MapBuilder b) {
         // A continuous village edge replaces the empty strip behind the long tunnel.
-        shop(b, 8, 8, 18, 11, 11, Materials.BRICK_TAN, Materials.TRIM_BLUE);
-        shop(b, 42, 7, 15, 12, 9, Materials.SANDSTONE, Materials.TRIM_RED);
-        shop(b, 71, 7, 15, 12, 12, Materials.BRICK_TAN, Materials.TRIM_BLUE);
-        shop(b, 101, 8, 18, 11, 10, Materials.SANDSTONE, Materials.TRIM_RED);
-        shop(b, 8, 114, 17, 7, 8, Materials.SANDSTONE, Materials.TRIM_RED);
-        shop(b, 103, 114, 16, 7, 11, Materials.BRICK_TAN, Materials.TRIM_BLUE);
+        shop(b, 8, 8, 18, 11, 11, Materials.CONCRETE_DARK, Materials.TRIM_BLUE);
+        shop(b, 42, 7, 15, 12, 9, Materials.PANEL_GREY, Materials.TRIM_RED);
+        shop(b, 71, 7, 15, 12, 12, Materials.CONCRETE_DARK, Materials.TRIM_BLUE);
+        shop(b, 101, 8, 18, 11, 10, Materials.PANEL_GREY, Materials.TRIM_RED);
+        shop(b, 8, 114, 17, 7, 8, Materials.PANEL_GREY, Materials.TRIM_RED);
+        shop(b, 103, 114, 16, 7, 11, Materials.CONCRETE_DARK, Materials.TRIM_BLUE);
         for (int x : new int[]{7, 113}) {
-            canopy(b, x, G, 91, 8, 12, Materials.TRIM_RED, Materials.WOOD_DARK);
-            counter(b, x + 1, G, 100, 6, Materials.WOOD, Materials.SANDSTONE);
+            canopy(b, x, G, 91, 8, 12, Materials.ROOF_TEAL, Materials.WOOD_DARK);
+            counter(b, x + 1, G, 100, 6, Materials.WOOD, Materials.PANEL_GREY);
         }
         // Side courts have a purpose: clay merchants and shaded loading pads.
         for (int x : new int[]{9, 116}) {
             for (int z : new int[]{27, 34, 41}) {
                 b.pillar(x, G, z, 3, 1, Materials.CORAL);
-                b.disc(x, G + 3, z, 1, Materials.SANDSTONE);
+                b.disc(x, G + 3, z, 1, Materials.PANEL_GREY);
                 b.set(x, G + 3, z, Materials.WOOD_DARK);
             }
         }
@@ -92,17 +92,20 @@ public final class ClassicArenaDressing {
             canopy(b, x, G, 116, 7, 6, Materials.CANVAS, Materials.WOOD_DARK);
             counter(b, x + 1, G, 119, 5, Materials.WOOD, Materials.WOOD_LIGHT);
         }
+        // Park in the side yards, outside the cross lanes and team deployment pockets.
+        b.parkedCar(9, 85, Materials.PLASTIC_WHITE);
+        b.parkedCar(108, 85, Materials.PLASTIC_WHITE);
         // Strong coping and recessed pilasters make the old spawn fortresses readable.
         for (int side = 0; side < 2; side++) {
             int lo = side == 0 ? 10 : 97, hi = side == 0 ? 30 : 117;
-            b.trimBand(lo, 48, hi, 80, G + 8, G + 8, Materials.BRICK_TAN);
+            b.trimBand(lo, 48, hi, 80, G + 8, G + 8, Materials.CONCRETE_DARK);
             for (int z : new int[]{48, 80}) for (int x : new int[]{lo, hi})
-                b.fill(x, G, z, x, G + 9, z, Materials.BRICK_TAN);
+                b.fill(x, G, z, x, G + 9, z, Materials.CONCRETE_DARK);
             b.fill(lo + 2, G + 8, 48, hi - 2, G + 9, 48,
                     side == 0 ? Materials.TRIM_BLUE : Materials.TRIM_RED);
         }
-        b.tiledFloor(42, 19, 86, 21, G - 1, Materials.SANDSTONE, Materials.BRICK_TAN, 7);
-        b.tiledFloor(43, 113, 87, 115, G - 1, Materials.SANDSTONE, Materials.BRICK_TAN, 7);
+        b.tiledFloor(42, 19, 86, 21, G - 1, Materials.PANEL_GREY, Materials.CONCRETE_DARK, 7);
+        b.tiledFloor(43, 113, 87, 115, G - 1, Materials.PANEL_GREY, Materials.CONCRETE_DARK, 7);
     }
 
     private static void warehouse(MapBuilder b) {
@@ -464,6 +467,30 @@ public final class ClassicArenaDressing {
             DecorRecipes.awning(s, shop[0] + 1, G + 5.1f, shop[1] - 1.8f, shop[2] - 2, Materials.TRIM_RED);
             DecorRecipes.sign(s, shop[0] + 3, G + 7, shop[1] - .15f, "BAZAAR", .22f, Materials.WOOD_DARK);
             shutters(s, shop[0] + 1, G + 7, shop[1] - .15f, shop[2] - 2, Materials.TRIM_BLUE);
+        }
+        for (int x : new int[]{10, 97}) {
+            // Two high warehouse windows set into the yard-facing wall, with a deep steel lintel.
+            for (int dx : new int[]{2, 13}) {
+                s.box(x + dx, G + 4.9f, 47.82f, 5.2f, 2.4f, .22f, Materials.DOOR_DARK);
+                s.box(x + dx + .25f, G + 5.15f, 47.72f, 4.7f, 1.85f, .10f, Materials.BARREL_TEAL);
+                s.box(x + dx + 2.5f, G + 5.1f, 47.65f, .22f, 1.95f, .12f, Materials.STEEL);
+            }
+            s.box(x, G + 7.6f, 47.6f, 21f, .4f, .6f, Materials.DOOR_DARK);
+            DecorRecipes.sign(s, x + 8, G + 5.4f, 47.8f, "BAY", .32f, Materials.DOOR_DARK);
+            // Inside each spawn bay a pale stripe and striped lintel mark the main exit.
+            float doorX = x == 10 ? 29.90f : 97.96f;
+            for (int z : new int[]{51, 68}) {
+                s.box(doorX, G + 5.7f, z, .14f, .38f, 9f, Materials.FRAME_LIGHT);
+            }
+            s.box(doorX, G + 5.7f, 61, .14f, .75f, 6f, Materials.DOOR_DARK);
+            for (int z = 61; z < 67; z += 2) {
+                s.box(x == 10 ? doorX - .04f : doorX + .09f, G + 5.7f, z,
+                        .09f, .75f, .8f, Materials.HAZARD);
+            }
+            for (int dx = 0; dx < 18; dx += 3) {
+                s.box(x + dx, G, 47.45f, .27f, .52f, .30f, Materials.LEAVES);
+                s.box(x + dx + .36f, G, 47.6f, .22f, .85f, .20f, Materials.GRASS);
+            }
         }
         for (int x : new int[]{50, 75}) goods(s, x, G + 3, 119, Materials.SUNNY);
         for (int x : new int[]{10, 115}) goods(s, x, G + 3, 100, Materials.CORAL);
